@@ -8,9 +8,15 @@ const I = {
   today: '<circle cx="12" cy="5" r="2.2"/><path d="M12 8v6M7 10.5h10M12 14l-4 6M12 14l4 6"/>',
   chat: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>', people: '<circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.5 2.700-5.500 6-5.500s6 2 6 5.500M16 5.500a3 3 0 0 1 0 5.500M17.500 14c2.200.6 3.500 2.300 3.500 5"/>',
   events: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>', shop: '<path d="M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1"/>',
+  color: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>', go: '<path d="M9 5l7 7-7 7"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', more: '<circle cx="5" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="19" cy="12" r="1.200"/>', back: '<path d="M15 5l-7 7 7 7"/>', photo: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.500" cy="10" r="1.600"/><path d="M4 17l5-4 4 3 3-2.500 4 3.500"/>',
   cheer: '<path d="M4 10v4h3l8 4V6l-8 4zM18.500 9a4 4 0 0 1 0 6"/>', plus: '<path d="M12 5v14M5 12h14"/>', reply: '<path d="M10 7L4 12l6 5v-3.500c5 0 8 1 10 4.500 0-6-4-9-10-9z"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>' };
+/* 画面の色。中身は index.html の data-c */
+const COLORS = [['black', '黒', '#000'], ['sumi', '墨', '#26282a'], ['kon', '紺', '#0f1c30'], ['white', '白', '#fff'], ['cream', 'クリーム', '#f7f2e6'], ['sora', '空色', '#e6f0f6']];
+let color = 'black';
+const pal = () => COLORS.map(([k, n, c]) => `<button data-a="color:${k}" aria-pressed="${k === color}"><span class="sw" style="background:${c}"><i></i></span>${n}</button>`).join('');
+function paint(k, save) { const c = COLORS.find(c => c[0] === k); if (!c) return; color = k; document.documentElement.dataset.c = k; $('meta[name=theme-color]').content = c[2]; document.querySelectorAll('.cols').forEach(e => { e.innerHTML = pal(); }); if (save) try { localStorage.setItem('fitfit-color', k); } catch {} }
 const ic = k => `<svg class="i" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${I[k]}</svg>`;
 const TABS = [['today', '今日'], ['chat', '相談'], ['people', 'みんな'], ['events', 'イベント'], ['shop', 'ショップ']];
 
@@ -35,8 +41,9 @@ const PIC = {
   home: `<rect width="320" height="180" fill="#737a7b"/><path d="M0 134h320v46H0z" fill="#cfd1cc"/><rect x="150" y="38" width="122" height="84" rx="7" fill="#15191b"/><circle cx="211" cy="72" r="13" fill="#cfd1cc"/><path d="M184 116q0-26 27-26t27 26z" fill="#cfd1cc"/><path d="M134 134h154l-10-12H144z" fill="#3b4143"/><path d="M42 118h72q-4 32-36 32t-36-32z" fill="#f4f4f0"/><circle cx="66" cy="114" r="11" fill="#f2e52e"/><path d="M74 118q8-22 28 0z" fill="#59635b"/>`,
   mine: `<rect width="320" height="180" fill="#4b5255"/><circle cx="252" cy="62" r="34" fill="#f2e52e"/><path d="M0 140h320v40H0z" fill="#a7aca9"/>` + man(100, 160, 1, WALK) + man(144, 162, 1, WALK) + man(188, 160, 1, WALK) };
 const day = e => { const [, m, d] = e.d.split('-').map(Number); return `<span class="date">${m}月<b class="n">${d}</b>${'日月火水木金土'[new Date(e.d + 'T00:00').getDay()]}曜</span>`; };
-const pic = e => `<span class="pic"><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PIC[e.kind]}</svg>${day(e)}</span>`;
-const mini = e => `<button class="mini" data-a="ev:${e.id}">${day(e)}<span><b>${esc(e.title)}</b><span class="sub">${esc(e.time)}<br>${esc(e.place)}　${fee(e.fee)}</span></span>${ic('go')}</button>`;
+const dt = e => { const [, m, d] = e.d.split('-').map(Number); return `${m}月${d}日（${'日月火水木金土'[new Date(e.d + 'T00:00').getDay()]}）${esc(e.time)}`; };
+const pic = e => `<span class="pic"><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PIC[e.kind]}</svg></span>`;
+const mini = e => `<button class="mini" data-a="ev:${e.id}">${day(e)}<span><span class="t">${esc(e.title)}</span><span class="sub">${esc(e.place)}　${fee(e.fee)}</span></span>${ic('go')}</button>`;
 /* 一緒に行く人。見えない設定の人は出さない */
 const goes = e => { const l = (e.go || []).filter(w => !S.hidden.includes(w)); return l.length ? `<span class="gos"><span class="fs">${l.map(face).join('')}</span><span class="sub">${l[0]}さん${l.length > 1 ? `たち${l.length}人` : ''}が参加します</span></span>` : ''; };
 const fee = n => n ? yen(n) : '無料';
@@ -49,28 +56,28 @@ const SORA = '<span class="face"><img src="sora.webp" alt=""></span>';
 
 const V = {
   today() { const g = prod(S.goal), r = Math.min(1, S.pt / g.pt);
-    return `<div class="hero"><img src="sora.webp" alt="担当トレーナーのSORA"><button class="ghost bal" data-a="tab:shop"><span class="n">${num(S.pt)}</span>&nbsp;ポイント</button><div>
-    <h1>${S.rest ? '今日は、<br>休む日にしましょう' : S.trained ? '今日の分、<br>できました' : '3回だけ、<br>動きましょう'}</h1><p class="sub" style="margin:8px 0 20px">${S.rest ? '休むのも、続けるうちの1つです。' : S.trained ? 'また明日、お待ちしています。' : `終わると${RULE.train}ポイントもらえます。`}</p>
+    return `<div class="hero"><img src="sora.webp" alt="担当トレーナーのSORA"><button class="pal" data-a="look" aria-label="画面の色を変える">${ic('color')}</button><button class="ghost bal" data-a="tab:shop"><span class="n">${num(S.pt)}</span>&nbsp;ポイント</button><div>
+    <h1>${S.rest ? '今日は、<br>休む日にしましょう' : S.trained ? '今日の分、<br>できました' : '3回だけ、<br>動きましょう'}</h1><p class="sub" style="margin:10px 0 28px">${S.rest ? '休むのも、続けるうちの1つです。' : S.trained ? 'また明日、お待ちしています。' : `終わると${RULE.train}ポイントもらえます。`}</p>
     ${S.rest ? '<button class="main" data-a="tab:chat">SORAに相談する</button>' : `<button class="main" data-a="train">${S.trained ? 'もう一度、動く' : 'はじめる'}</button>`}
-    <button class="goal" data-a="tab:shop">${art(g.id, r)}<span><b>${g.name}</b><span class="sub" style="display:block">${r < 1 ? `あと${num(g.pt - S.pt)}ポイントで交換` : '交換できます'}</span></span>${ic('go')}</button></div></div>`; },
+    <button class="goal" data-a="tab:shop">${art(g.id, r)}<span>${g.name}まで、${r < 1 ? `あと${num(g.pt - S.pt)}` : '届きました'}</span>${ic('go')}</button></div></div>`; },
   chat() { const first = S.log.length === 1, next = REPLY[S.last]?.next || [];
     return `<div class="chead">${SORA}<div><h2>SORAに相談</h2><p class="sub">見本です。決まった返事だけします。</p></div></div><div id="log" aria-live="polite"${first ? ' class="first"' : ''}>${first ? `<div class="hi"><img src="sora.webp" alt=""><h1>今日は、<br>どうしましたか</h1></div>${ASK.map((q, i) => `<button class="q" data-a="ask:${i}">${q}${ic('go')}</button>`).join('')}<p class="sub">SORAはAIです。診断や治療はできません。</p>` : S.log.map(line).join('')}</div>
     <div class="cfoot">${next.length && !first ? `<div class="row">${next.map(q => `<button class="chip" data-a="say:${q}">${q}</button>`).join('')}</div>` : ''}<form id="cf"><input id="ci" aria-label="相談を書く" placeholder="悩みを、そのまま書いてください" autocomplete="off" maxlength="300"><button aria-label="送る">${ic('up')}</button></form></div>`; },
   people() { if (S.dm) return thread(S.dm); const n = unread(), seg = (k, t) => `<button data-a="pv:${k}" aria-pressed="${S.pv === k}">${t}</button>`;
-    return `<h1 style="margin-bottom:16px">みんな</h1><div class="seg">${seg('posts', '投稿')}${seg('me', '自分')}${seg('dm', `メッセージ${n ? `<i class="bdg n">${n}</i>` : ''}`)}</div>${S.pv === 'dm' ? inbox() : feed()}
-    <button class="earn" style="margin-top:20px;border:0" data-a="guide"><span style="flex:1"><b>コミュニティガイドライン</b><span class="sub">写真、健康の話、メッセージの決まり</span></span>${ic('go')}</button>${NOTE}`; },
+    return `<h1>みんな</h1><div class="seg">${seg('posts', '投稿')}${seg('me', '自分')}${seg('dm', `メッセージ${n ? `<i class="bdg n">${n}</i>` : ''}`)}</div>${S.pv === 'dm' ? inbox() : feed()}
+    ${NOTE}<button class="link" style="margin-top:8px" data-a="guide">コミュニティガイドライン</button>`; },
   events() { const list = events().filter(e => S.tag === 'すべて' || e.tag.includes(S.tag)), my = events().filter(e => S.joined.includes(e.id));
-    return `<h1 style="margin-bottom:16px">イベント</h1><div class="seg">${[['ev', '見つける'], ['co', 'コミュニティ']].map(([k, n]) => `<button data-a="seg:${k}" aria-pressed="${S.seg === k}">${n}</button>`).join('')}</div>
-    ${S.seg === 'ev' ? `${my.length ? `<h2>参加する予定</h2>${my.map(mini).join('')}<h2 style="margin:28px 0 12px">ほかの予定</h2>` : ''}<div class="row" style="margin-bottom:16px">${['すべて', '無料', '初めて', '家族で'].map(t => `<button class="chip" data-a="tag:${t}" aria-pressed="${S.tag === t}">${t}</button>`).join('')}</div>${(l => l.length ? card(l[0]) + l.slice(1).map(mini).join('') : '<p class="sub" style="padding:16px 0">ほかの予定は、いまありません。</p>')(list.filter(e => !my.includes(e)))}`
+    return `<h1>イベント</h1><div class="seg">${[['ev', '見つける'], ['co', 'コミュニティ']].map(([k, n]) => `<button data-a="seg:${k}" aria-pressed="${S.seg === k}">${n}</button>`).join('')}</div>
+    ${S.seg === 'ev' ? `${my.length ? `<h2>参加する予定</h2>${my.map(mini).join('')}<h2 class="gap" style="margin-bottom:28px">ほかの予定</h2>` : ''}<div class="row tags">${['すべて', '無料', '初めて', '家族で'].map(t => `<button class="chip" data-a="tag:${t}" aria-pressed="${S.tag === t}">${t}</button>`).join('')}</div>${(l => l.length ? card(l[0]) + l.slice(1).map(mini).join('') : '<p class="sub" style="padding:16px 0">ほかの予定は、いまありません。</p>')(list.filter(e => !my.includes(e)))}`
       : COMMUNITIES.map(c => { const on = S.groups.includes(c.id); return `<div class="com"><span class="th"><svg viewBox="70 20 180 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PIC[c.kind]}</svg></span><div><h3>${c.name}</h3><p class="sub">${c.about}</p></div><button class="ghost${on ? ' on' : ''}" aria-pressed="${on}" data-a="group:${c.id}">${on ? '参加中' : '入る'}</button></div>`; }).join('')}
-    <button class="host" data-a="host"><span><b>イベントを開く方へ</b><span class="sub">ここに載せて、参加者を集められます。</span></span>${ic('go')}</button>${NOTE}`; },
+    <button class="host" data-a="host"><span><b>イベントを開く方へ</b><span class="sub">載せて、参加者を集める</span></span>${ic('go')}</button>${NOTE}`; },
   shop() { const g = prod(S.goal), r = Math.min(1, S.pt / g.pt), n = S.cart.length;
-    return `<div class="top" style="margin:0"><h1 style="font-size:20px;line-height:44px">${g.name}</h1><button class="ghost" data-a="cart">かご${n ? `&nbsp;<span class="n">${n}</span>` : ''}</button></div>
-    <div class="big">${art(g.id, r)}<p class="n">${num(S.pt)}<small> / ${num(g.pt)}ポイント</small></p><p class="sub" style="margin:4px 0 18px">${r < 1 ? `あと${num(g.pt - S.pt)}ポイントで、商品代が0円になります` : '商品代0円で交換できます。送料は別です'}</p>
+    return `<div class="top"><h1>${g.name}</h1><button class="ghost" data-a="cart">かご${n ? `&nbsp;<span class="n">${n}</span>` : ''}</button></div>
+    <div class="big">${art(g.id, r)}<p class="n">${num(S.pt)}<small> / ${num(g.pt)}ポイント</small></p><p class="sub" style="margin:10px 0 28px">${r < 1 ? `あと${num(g.pt - S.pt)}ポイントで、商品代が0円になります` : '商品代0円で交換できます。送料は別です'}</p>
     ${r === 1 ? `<button class="main" data-a="swap:${g.id}">ポイントで交換する</button>` : !S.trained ? `<button class="main" data-a="train">運動して、${RULE.train}ポイントためる</button>` : S.ads < RULE.adMax ? `<button class="main" data-a="ad">広告を見て、${RULE.ad}ポイントためる</button>` : '<button class="main" disabled>今日の分は、ため終わりました</button>'}</div>
     <div class="sec"><h2>今日、ためる</h2></div>
     ${earn('train', '運動する', S.trained ? '今日の分を受け取りました' : '3回だけでも、もらえます', RULE.train, S.trained)}${earn('ad', '広告を見る', `今日 ${S.ads} / ${RULE.adMax}回`, RULE.ad, S.ads >= RULE.adMax)}
-    <div class="sec"><h2>商品</h2><small>ポイントでも、お金でも</small></div><div class="grid">${PRODUCTS.map(p => `<button class="card" data-a="item:${p.id}"><span class="shelf">${art(p.id, p.id === S.goal ? r : 0)}${S.pt >= p.pt ? '<i>交換できます</i>' : ''}</span><h3>${p.name}</h3><span class="pt">${num(p.pt)}ポイント</span><span class="sub">または ${yen(p.yen)}</span></button>`).join('')}</div>${NOTE}`; } };
+    <div class="sec"><h2>商品</h2></div><div class="grid">${PRODUCTS.map(p => `<button class="card" data-a="item:${p.id}"><span class="shelf">${art(p.id, p.id === S.goal ? r : 0)}</span><h3>${p.name}</h3><span class="sub">${num(p.pt)}ポイント</span></button>`).join('')}</div>${NOTE}`; } };
 
 /* みんな：投稿 */
 const face = w => `<span class="face" style="background:${PEOPLE[w] || '#4a4d50'}">${w[0]}</span>`;
@@ -80,14 +87,13 @@ const reps = p => [...(p.rep ? [p.rep] : []), ...(S.reps[p.id] || [])].filter(r 
 function feed() { const me = S.pv === 'me', all = [...S.posts, ...POSTS].filter(p => !S.off.includes(p.id) && !S.hidden.includes(p.who)), mine = mineP(), by = mine.flatMap(got), sum = by.length;
   return `${me ? `<div class="cheers"><p><b class="n">${sum}</b> 回の応援が届いています</p>${sum ? `<span class="fs">${[...new Set(by)].slice(0, 7).map(face).join('')}</span>` : ''}<p class="sub">この数は、あなたにだけ見えます。</p></div>` : ''}<button class="ask" data-a="write">${face('あなた')}<span>今日の体は、どうでしたか</span>${ic('photo')}</button>${(me ? mine : all).map(post).join('') || '<p class="sub" style="padding:32px 0">まだ投稿がありません。上の欄から、ひとこと書いてみませんか。</p>'}`; }
 /* 記録の線。1つの谷が、1回のしゃがみ */
-const wave = n => { const w = 320 / n; let d = 'M0 8'; for (let i = 0; i < n; i++) d += `C${w * (i + .32)} 8 ${w * (i + .28)} 56 ${w * (i + .5)} 56S${w * (i + .68)} 8 ${w * (i + 1)} 8`; return `<svg class="wv" viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#f2e52e" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; };
+const wave = n => { const w = 320 / n; let d = 'M0 8'; for (let i = 0; i < n; i++) d += `C${w * (i + .32)} 8 ${w * (i + .28)} 56 ${w * (i + .5)} 56S${w * (i + .68)} 8 ${w * (i + 1)} 8`; return `<svg class="wv" viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke-width="2.200" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; };
 const did = ([n, name]) => `<div class="did"><p><b class="n">${n}</b> 回　${name}</p>${wave(n)}</div>`;
 function post(p) { const e = p.ev && ev(p.ev), on = S.cheer.includes(p.id), g = got(p), r = reps(p), im = p.photo ? `<img class="ph" src="${p.photo}" alt="${p.who}が投稿した写真">` : p.pic ? `<span class="ph"><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="山を歩く写真の代わりの絵">${PIC[p.pic]}</svg></span>` : '';
   return `<article class="post"><div class="who">${face(p.who)}<div style="flex:1"><b>${p.who}</b><br><span class="sub">${p.group}　${p.when}</span></div><button class="dot" data-a="${p.me ? 'own' : 'menu'}:${p.id}" aria-label="${p.who}の投稿のメニュー">${ic('more')}</button></div>
   ${p.text ? `<p style="overflow-wrap:anywhere;white-space:pre-line">${esc(p.text)}</p>` : ''}${im || p.did ? `<div class="media${im ? ' im' : ''}">${im}${p.did ? did(p.did) : ''}</div>` : ''}${e ? mini(e) : ''}
   ${p.me ? (g.length ? `<button class="by" data-a="who:${p.id}"><span class="fs">${g.slice(0, 3).map(face).join('')}</span><b>${g.length}人が応援</b>${ic('go')}</button>` : '<p class="sub" style="margin-top:14px">応援が届くと、ここに出ます。</p>') : ''}
-  <div class="pa">${p.me ? '' : `<button aria-pressed="${on}" data-a="cheer:${p.id}">${ic('cheer')}${on ? '応援した' : '応援'}</button>`}<button data-a="reply:${p.id}">${ic('reply')}返信${r.length ? ` <span class="n">${r.length}</span>` : ''}</button>${p.me ? '' : `<button data-a="dm:${p.who}">${ic('chat')}メッセージ</button>`}</div>
-  ${r.length ? `<p class="rep"><b>${r.at(-1)[0]}</b>　${esc(r.at(-1)[1])}</p>` : ''}</article>`; }
+  <div class="pa">${p.me ? '' : `<button aria-pressed="${on}" data-a="cheer:${p.id}">${ic('cheer')}${on ? '応援した' : '応援'}</button>`}<button data-a="reply:${p.id}" aria-label="返信${r.length ? r.length + '件' : ''}">${ic('reply')}${r.length ? ` <span class="n">${r.length}</span>` : ''}</button>${p.me ? '' : `<button data-a="dm:${p.who}" aria-label="${p.who}にメッセージ">${ic('chat')}</button>`}</div></article>`; }
 const findP = id => [...S.posts, ...POSTS].find(p => p.id === id);
 /* 写真は端末の中で小さく作り直す。撮った場所などの情報は、この時に消える */
 function shrink(file) { return new Promise((ok, ng) => { const u = URL.createObjectURL(file), m = new Image(); m.onerror = () => { URL.revokeObjectURL(u); ng(); };
@@ -96,7 +102,7 @@ function shrink(file) { return new Promise((ok, ng) => { const u = URL.createObj
 /* みんな：メッセージ */
 const dmOf = w => S.dms.find(t => t.who === w);
 function inbox() { const l = S.dms.filter(t => !S.hidden.includes(t.who)), row = t => `<button class="com dmr" data-a="dm:${t.who}">${face(t.who)}<div><h3>${t.who}</h3><p class="sub one">${esc(t.log.findLast(l => l[0] === 's' || l[0] === 'me')?.[1] || '')}</p></div><span class="sub" style="text-align:right">${t.when}${t.unread ? `<br><i class="bdg n">${t.unread}</i>` : ''}</span></button>`, ask = l.filter(t => t.st === 'ask'), ok = l.filter(t => t.st !== 'ask');
-  return `${ask.length ? `<h2>はじめての人から</h2>${ask.map(row).join('')}<h2 style="margin-top:28px">やり取り</h2>` : ''}${ok.map(row).join('') || '<p class="sub" style="padding:24px 0">まだメッセージがありません。</p>'}<button class="ghost wide" style="margin-top:20px" data-a="newdm">新しく送る</button>`; }
+  return `${ask.length ? `<h2>はじめての人から</h2>${ask.map(row).join('')}<h2 class="gap">やり取り</h2>` : ''}${ok.map(row).join('') || '<p class="sub" style="padding:24px 0">まだメッセージがありません。</p>'}<button class="ghost wide" style="margin-top:36px" data-a="newdm">新しく送る</button>`; }
 function thread(w) { const t = dmOf(w) || { who: w, st: 'new', log: [] }, l = [...t.log], qk = t.st === 'ok' && t.quick || [], c = POSTS.find(p => p.who === w)?.group; if (S.nu) l.splice(-S.nu, 0, ['d', 'ここから新しいメッセージ']);
   return `<div class="chead"><button class="dot" data-a="back" aria-label="戻る">${ic('back')}</button>${face(w)}<div style="flex:1"><h2>${w}</h2>${c ? `<p class="sub one">${c}</p>` : ''}</div><button class="dot" data-a="person:${w}" aria-label="${w}のメニュー">${ic('more')}</button></div><div id="log" aria-live="polite">${l.length ? l.map(line).join('') : `<p class="sub" style="margin:auto;text-align:center">初めての相手に送れるのは1通だけです。<br>相手が受け取ると、続けて送れます。</p>`}${t.st === 'wait' ? '<p class="sub" style="text-align:center;margin-top:8px">相手が受け取ると、続けて送れます。</p>' : ''}</div>
   <div class="cfoot">${t.st === 'ask' ? `<div style="padding:0 16px"><p class="sub" style="margin-bottom:10px">受け取るまで、相手は続けて送れません。断っても、相手には伝わりません。</p><button class="main" data-a="accept:${w}">受け取って返事をする</button><button class="ghost wide" data-a="deny:${w}">断る</button></div>` : `${qk.length ? `<div class="row">${qk.map((q, i) => `<button class="chip" data-a="quick:${i}">${q}</button>`).join('')}</div>` : ''}<form id="df"><input id="di" aria-label="メッセージを書く" placeholder="${t.st === 'wait' ? '相手の返事を待っています' : 'メッセージを書く'}" autocomplete="off" maxlength="500" ${t.st === 'wait' ? 'disabled' : ''}><button aria-label="送る" ${t.st === 'wait' ? 'disabled style="opacity:.4"' : ''}>${ic('up')}</button></form>`}</div>`; }
@@ -107,7 +113,7 @@ function sendDM(text) { text = text.trim(); if (!text) return; const w = S.dm; l
 function redraw(id) { const v = $('#' + id)?.value || '', f = document.activeElement?.id === id; draw(); const e = $('#' + id); if (e) { e.value = v; if (f) e.focus(); } }
 
 const earn = (a, t, s, p, done) => `<button class="earn${done ? ' done' : ''}" data-a="${a}" ${done ? 'disabled' : ''}><span class="ck">${done ? ic('ok') : ''}</span><span><b>${t}</b><span class="sub">${s}</span></span><b class="n">+${p}</b></button>`;
-const card = e => `<button class="card ev" data-a="ev:${e.id}">${pic(e)}<span class="t"><h3>${esc(e.title)}</h3><span class="sub">${esc(e.time)}　${esc(e.place)}　${fee(e.fee)}</span>${goes(e)}</span></button>`;
+const card = e => `<button class="card ev" data-a="ev:${e.id}">${pic(e)}<span class="t"><h3>${esc(e.title)}</h3><span class="sub">${dt(e)}<br>${esc(e.place)}　${fee(e.fee)}</span></span></button>`;
 const line = ([w, t, a]) => w === 'd' ? `<p class="dv"><span>${t}</span></p>` : w === 'e' || (w === 'a' && a.startsWith('ev:')) ? mini(ev(w === 'e' ? t : a.slice(3))) : w === 'a' ? `<button class="act" data-a="${a}">${t}${ic('go')}</button>` : `<div class="m${w === 'me' ? ' me' : ''}">${esc(t)}</div>`;
 
 function draw(keep) { const y = view.scrollTop; view.className = tab === 'people' && S.dm ? 'chat dmv' : tab; view.innerHTML = V[tab](); view.scrollTop = keep ? y : 0;
@@ -136,6 +142,7 @@ function cart() { const items = S.cart.map((c, i) => ({ ...prod(c.id), i, swap: 
 function hostForm() { const d = S.draft; open(`<h1>イベントを載せる</h1><p class="sub">載せる前に、運営が内容を確かめます（案）。</p><form id="hf"><label>イベントの名前<input id="h-title" required maxlength="40" value="${esc(d.title || '')}" placeholder="例：公園で朝ストレッチ"></label><label>日にち<input id="h-d" type="date" required value="${esc(d.d || '2027-02-07')}"></label><label>時間<input id="h-time" maxlength="20" value="${esc(d.time || '9:00〜10:00')}"></label><label>場所<input id="h-place" required maxlength="30" value="${esc(d.place || '')}" placeholder="例：大阪市内の公園"></label><label>参加費（円）<input id="h-fee" type="number" inputmode="numeric" min="0" max="99999" value="${esc(d.fee || 0)}"></label><button class="main">この内容で載せる</button></form>`); }
 
 const A = {
+  look() { open(`<h1>画面の色</h1><div class="cols">${pal()}</div>`); }, color(k) { const f = document.activeElement?.closest('.cols'); paint(k, true); f?.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); },
   tab: go, close, today: () => go('today'), cart,
   train() { if (APP) { close(); return tell('train'); } if (S.rest) return go('today'); const first = !S.trained; S.trained = true; if (first) S.pt += RULE.train; draw(true);
     open(`<h1>お疲れ様でした！</h1><p class="n" style="font-size:112px;line-height:1.15;text-align:center;margin-top:12px">3<small style="font-size:20px"> 回</small></p><p style="text-align:center;font-weight:700" class="${first ? 'y' : ''}">${first ? `+${RULE.train}ポイント` : '今日のポイントは、受け取り済みです'}</p><p class="sub" style="text-align:center;margin-top:10px">運動の画面は今のアプリと同じなので、ここでは省いています。</p>
@@ -156,8 +163,8 @@ const A = {
   group(id) { S.groups = S.groups.includes(id) ? S.groups.filter(g => g !== id) : [...S.groups, id]; draw(true); },
   cheer(id) { S.cheer = S.cheer.includes(id) ? S.cheer.filter(g => g !== id) : [...S.cheer, id]; draw(true); },
   ev(id) { const e = ev(id), on = S.joined.includes(id), h = e.host.replace('（見本）', ''), own = h === 'あなた';
-    open(`${pic(e)}<h1>${esc(e.title)}</h1>${goes(e)}<p style="margin-top:12px">${esc(e.about)}</p><div class="facts"><div><span>時間</span><span>${esc(e.time)}</span></div><div><span>場所</span><span>${esc(e.place)}</span></div>${e.bring ? `<div><span>持ち物</span><span>${e.bring}</span></div>` : ''}</div>
-    <div class="com" style="border:0;padding:4px 0 0">${face(h)}<div><span class="sub">主催</span><h3>${esc(e.host)}</h3></div>${own ? '' : `<button class="ghost" data-a="dm:${h}">質問する</button>`}</div>
+    open(`${pic(e)}<h1>${esc(e.title)}</h1>${goes(e)}<p style="margin-top:12px">${esc(e.about)}</p><div class="facts"><div><span>日時</span><span>${dt(e)}</span></div><div><span>場所</span><span>${esc(e.place)}</span></div>${e.bring ? `<div><span>持ち物</span><span>${e.bring}</span></div>` : ''}</div>
+    <div class="com" style="padding:0">${face(h)}<div><span class="sub">主催</span><h3>${esc(e.host)}</h3></div>${own ? '' : `<button class="ghost" data-a="dm:${h}">質問する</button>`}</div>
     <div class="foot"><span><span class="sub">参加費</span><b class="n">${fee(e.fee)}</b></span>${own ? `<button class="main" data-a="unhost:${id}">掲載を取り下げる</button>` : `<button class="main" data-a="join:${id}">${on ? '参加を取り消す' : '参加する'}</button>`}</div>`); },
   unhost(id) { S.mine = S.mine.filter(e => e.id !== id); close(); draw(true); toast('掲載を取り下げました'); },
   join(id) { const on = S.joined.includes(id); S.joined = on ? S.joined.filter(g => g !== id) : [...S.joined, id]; close(); draw(true); toast(on ? '参加を取り消しました' : '参加にしました（見本なので、申し込みはされません）'); },
@@ -201,6 +208,7 @@ if (APP) { document.body.classList.add('app'); document.querySelector('meta[name
   window.FitFit = { show(t) { if (t === tab || !V[t]) return; tab = t; S.dm = null; close(); hush(); draw(); },
     inset(t, b) { document.body.style.setProperty('--t', t + 'px'); document.body.style.setProperty('--b', b + 'px'); const l = $('#log'); if (l && !l.matches('.first')) l.scrollTop = 1e6; },
     trained(n, name, quiet) { S.did = [n, name]; const first = !S.trained; S.trained = true; if (first) S.pt += RULE.train; if (!sheet.classList.contains('on')) draw(true); if (first && !quiet) toast(`+${RULE.train}ポイント。合計${num(S.pt)}ポイントです`); } }; }
+let kept = null; try { kept = localStorage.getItem('fitfit-color'); } catch {} paint(COLORS.some(c => c[0] === kept) ? kept : 'black');
 const start = d => { if (d?.S) Object.assign(S, d.S); const t = d?.tab || location.hash.slice(1); if (V[t]) tab = t; draw(); }, hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ S, tab })); hot?.ready ? hot.ready(start) : start(hot?.data); tell('ready');
 }
