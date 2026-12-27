@@ -36,20 +36,25 @@ const fee = n => n ? yen(n) : '無料';
 
 /* 専属トレーナー。set=作り終えた、likes=好きなこと、type=診断の文字、off=使わない記録、no=苦手な言い方。端末の外へは出さない */
 function fresh() { return { set: false, likes: [], type: {}, shot: null, tone: null, how: null, praise: null, rest: null, off: [], no: [], sit: 'am' }; }
-const S = { pt: 2940, trained: false, ads: 0, goal: 'protein', cart: [], log: [['s', 'こんにちは、SORAです。体のことでも、続かない悩みでも、そのまま話してください。']], reps: {}, nu: 0, seg: 'ev', tag: 'すべて', joined: [], groups: ['c1'], cheer: [], posts: [], mine: [], draft: {}, rest: false, did: [3, 'スクワット'], pv: 'posts', dm: null, dms: DMS.map(t => ({ ...t })), agreed: false, hidden: [], off: [], got: {}, saved: [], seen: [], prof: null, one: null, ptab: 'grid', me: fresh() };
+/* トレーナーの姿。use=いまの姿、made=作った姿、left=残りの回数。u は最初の設定の答え */
+function look0() { return { use: null, name: '', made: [], left: 3, kind: 'w', mood: '0', wish: '' }; }
+const S = { pt: 2940, trained: false, ads: 0, goal: 'protein', cart: [], log: [['s', 'こんにちは、SORAです。体のことでも、続かない悩みでも、そのまま話してください。']], reps: {}, nu: 0, seg: 'ev', tag: 'すべて', joined: [], groups: ['c1'], cheer: [], posts: [], mine: [], draft: {}, rest: false, did: [3, 'スクワット'], pv: 'posts', dm: null, dms: DMS.map(t => ({ ...t })), agreed: false, hidden: [], off: [], got: {}, saved: [], seen: [], prof: null, one: null, ptab: 'grid', me: fresh(), u: {}, tr: look0() };
 let tab = 'today', opener = null, timer = 0, clock = 0;
 const prod = id => PRODUCTS.find(p => p.id === id), events = () => [...S.mine, ...EVENTS], ev = id => events().find(e => e.id === id);
 const NOTE = '<p class="sub note">見本の画面です。商品・人・イベントは架空で、数字は仮です。写真はAIで作りました。</p>';
 const SORA = '<span class="face"><img src="sora.webp" alt=""></span>';
+/* 作った姿と名前に差し替える。画面に出す直前の1か所だけで行う */
+const named = t => S.tr.name ? t.replaceAll('SORA', () => S.tr.name) : t;
+const skin = h => { const t = S.tr; if (t.use) h = h.replaceAll(SORA, `<span class="face"><img src="tr/${t.use}_f.jpg" alt=""></span>`).replaceAll('<img src="sora.webp"', `<img class="own" src="tr/${t.use}.jpg"`); return t.name ? h.replaceAll('SORA', () => esc(t.name)) : h; };
 
 const V = {
   today() { const g = prod(S.goal), r = Math.min(1, S.pt / g.pt);
-    return `<div class="hero"><img src="sora.webp" alt="担当トレーナーのSORA"><button class="pal" data-a="look" aria-label="画面の色を変える">${ic('color')}</button><button class="ghost mine" data-a="me">${S.me.set ? 'あなたのSORA' : '専属にする'}</button><button class="ghost bal" data-a="tab:shop"><span class="n">${num(S.pt)}</span>&nbsp;ポイント</button><div>
+    return `<div class="hero"><img src="sora.webp" alt="担当トレーナーのSORA"><button class="pal" data-a="look" aria-label="画面の色を変える">${ic('color')}</button><button class="ghost mine" data-a="me">${S.me.set || S.tr.use ? 'あなたのSORA' : '専属にする'}</button><button class="ghost bal" data-a="tab:shop"><span class="n">${num(S.pt)}</span>&nbsp;ポイント</button><div>
     <h1>${S.rest ? '今日は、<br>休む日にしましょう' : S.trained ? '今日の分、<br>できました' : '3回だけ、<br>動きましょう'}</h1><p class="sub" style="margin:10px 0 28px">${S.rest ? '休むのも、続けるうちの1つです。' : S.trained ? 'また明日、お待ちしています。' : S.me.set ? hooks()[0] : `終わると${RULE.train}ポイントもらえます。`}</p>
     ${S.rest ? '<button class="main" data-a="tab:chat">SORAに相談する</button>' : `<button class="main" data-a="train">${S.trained ? 'もう一度、動く' : 'はじめる'}</button>`}
     <button class="goal" data-a="tab:shop"><span class="ring" style="--r:${r}">${img(g.id)}</span><span>${g.name}まで、${r < 1 ? `あと${num(g.pt - S.pt)}` : '届きました'}</span>${ic('go')}</button></div></div>`; },
   chat() { const first = S.log.length === 1, next = [...(S.me.set && REPLY[S.last]?.k ? ['別の説明で'] : []), ...(REPLY[S.last]?.next || [])];
-    return `<div class="chead">${SORA}<div><h2>SORAに相談</h2><p class="sub">見本です。決まった返事です</p></div><button class="dot" data-a="me" aria-label="${S.me.set ? 'SORAの話し方を直す' : 'SORAを、あなた専属にする'}">${ic('tune')}</button></div><div id="log" aria-live="polite"${first ? ' class="first"' : ''}>${first ? `<div class="hi"><img src="sora.webp" alt=""><h1>今日は、<br>どうしましたか</h1></div>${ASK.map((q, i) => `<button class="q" data-a="ask:${i}">${q}${ic('go')}</button>`).join('')}<p class="sub">SORAはAIです。診断や治療はできません。</p>` : S.log.map(line).join('')}</div>
+    return `<div class="chead">${SORA}<div><h2>SORAに相談</h2><p class="sub">見本です。決まった返事です</p></div><button class="dot" data-a="me" aria-label="${S.me.set ? 'SORAの話し方を直す' : 'SORAを、あなた専属にする'}">${ic('tune')}</button></div><div id="log" aria-live="polite"${first ? ' class="first"' : ''}>${first ? `<div class="hi"><img src="sora.webp" alt=""><h1>今日は、<br>どうしましたか</h1></div>${asks().map(q => `<button class="q" data-a="${ASK.includes(q) ? 'ask:' + ASK.indexOf(q) : 'say:' + q}">${q}${ic('go')}</button>`).join('')}<p class="sub">SORAはAIです。診断や治療はできません。</p>` : S.log.map(line).join('')}</div>
     <div class="cfoot">${next.length && !first ? `<div class="row">${next.map(q => `<button class="chip" data-a="say:${q}">${q}</button>`).join('')}</div>` : ''}<form id="cf"><input id="ci" aria-label="相談を書く" placeholder="悩みを、そのまま書いてください" autocomplete="off" maxlength="300"><button aria-label="送る">${ic('up')}</button></form></div>`; },
   people() { if (S.dm) return thread(S.dm); if (S.one) return `${head('投稿')}${post(findP(S.one))}`; if (S.prof) return profile(S.prof); if (S.pv === 'dm') return inbox(); const n = unread();
     return `<div class="top ph0"><h1>みんな</h1><span class="acts"><button class="dot" data-a="write" aria-label="投稿する">${ic('plus')}</button><button class="dot" data-a="pv:dm" aria-label="メッセージ${n ? `、未読${n}件` : ''}">${ic('send')}${n ? `<i class="bdg n">${n}</i>` : ''}</button><button class="dot" data-a="prof:あなた" aria-label="自分のページ">${face('あなた')}</button></span></div>${circles()}${feed()}
@@ -117,15 +122,15 @@ const earn = (a, t, s, p, done) => `<button class="earn${done ? ' done' : ''}" d
 const card = (e, big) => `<div class="ev${big ? ' one' : ''}"><button class="card" data-a="ev:${e.id}">${pic(e.pic)}<span class="t"><h3>${esc(e.title)}</h3><span class="sub">${big ? dt(e) : dt(e).split('）')[0] + '）'}<br>${esc(e.place)}　${fee(e.fee)}</span></span></button>${mark('ev:' + e.id)}</div>`;
 const line = ([w, t, a]) => w === 'd' ? `<p class="dv"><span>${t}</span></p>` : w === 'e' || (w === 'a' && a.startsWith('ev:')) ? mini(ev(w === 'e' ? t : a.slice(3))) : w === 'w' ? `<button class="why" data-a="${a}">${t}</button>` : w === 'a' ? `<button class="act" data-a="${a}">${t}${ic('go')}</button>` : `<div class="m${w === 'me' ? ' me' : ''}">${esc(t)}</div>`;
 
-function draw(keep) { const y = view.scrollTop; view.className = tab === 'people' && S.dm ? 'chat dmv' : tab; view.innerHTML = V[tab](); view.scrollTop = keep ? y : 0;
+function draw(keep) { const y = view.scrollTop; view.className = tab === 'people' && S.dm ? 'chat dmv' : tab; view.innerHTML = skin(V[tab]()); view.scrollTop = keep ? y : 0;
   badge(); $('nav').hidden = tab === 'people' && !!S.dm; const l = $('#log'); if (l && !l.matches('.first')) l.scrollTop = 1e6; bar(); }
 function badge() { tell('unread:' + unread()); $('nav').innerHTML = TABS.map(([k, n]) => `<button data-a="tab:${k}" ${k === tab ? 'aria-current="page"' : ''}>${ic(k)}${n}${k === 'people' && unread() ? '<i class="red" role="img" aria-label="未読あり"></i>' : ''}</button>`).join(''); }
 const bar = () => tell('bar:' + (st || sheet.classList.contains('on') || (tab === 'people' && S.dm) ? 0 : 1));
 function go(t) { if (APP && t === 'today') { close(); return tell('today'); } tell('tab:' + t); tab = t; S.dm = S.prof = S.one = null; S.pv = 'posts'; endStory(); close(); hush(); draw(); if (!APP && location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t); }
 const hush = () => $('#toast').classList.remove('on');
-function open(html) { clearInterval(clock); hush(); if (!sheet.classList.contains('on')) opener = document.activeElement?.dataset?.a; box.innerHTML = `<button class="x" data-a="close" aria-label="閉じる">${ic('x')}</button>` + html; box.scrollTop = 0; sheet.inert = false; view.inert = $('nav').inert = true; sheet.classList.add('on'); box.focus({ preventScroll: true }); bar(); }
+function open(html, full) { sheet.classList.toggle('full', !!full); clearInterval(clock); hush(); if (!sheet.classList.contains('on')) opener = document.activeElement?.dataset?.a; box.innerHTML = `<button class="x" data-a="close" aria-label="閉じる">${ic('x')}</button>` + skin(html); box.scrollTop = 0; sheet.inert = false; view.inert = $('nav').inert = true; sheet.classList.add('on'); box.focus({ preventScroll: true }); bar(); }
 function close() { clearInterval(clock); sheet.classList.remove('on'); sheet.inert = true; view.inert = $('nav').inert = false; if (opener) document.querySelector(`#view [data-a="${CSS.escape(opener)}"]`)?.focus({ preventScroll: true }); opener = null; bar(); }
-function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => e.classList.remove('on'), 2400); }
+function toast(t) { const e = $('#toast'); e.textContent = named(t); e.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => e.classList.remove('on'), 2400); }
 
 function say(text) { text = text.trim(); if (!text) return; S.log.push(['me', text]); const was = S.last, again = text === '別の説明で' && S.me.set && REPLY[was]?.k; S.last = -1; draw(); S.last = again ? was : REPLY.findIndex(r => r.re.test(text)); const r = REPLY[S.last], log = $('#log'), o = QS[1].o; let as = S.me.how; if (again) { const l = Object.keys(o); as = l[(l.indexOf(S.as || as) + 1) % l.length]; } S.as = as;
   log.insertAdjacentHTML('beforeend', '<div class="m dots" aria-label="入力中"><i></i><i></i><i></i></div>'); log.scrollTop = 1e6;
@@ -149,11 +154,49 @@ function ask(i, one) { const m = S.me, top = one ? '' : `<div class="qtop">${i ?
   const q = QS[i - 2], g = !one ? Object.values(m.type).map(c => q.by[c]).find(Boolean) : null;
   open(`${top}<h1>${q.q}</h1>${g ? '<p class="sub">診断の結果から、近そうな方に印を付けました。</p>' : ''}<div class="ops">${Object.entries(q.o).map(([k, [n, t]]) => `<button data-a="pick:${i}:${k}${one ? ':1' : ''}" aria-pressed="${m[q.k] === k}"><span class="sub">${n}${g === k ? '<i>診断から</i>' : ''}</span><b>${t}</b></button>`).join('')}</div>`); }
 
+/* 専属にする入口。姿と話し方は、片方だけでもよい */
+function hub() { const t = S.tr; open(`<h1>あなただけの<br>トレーナーに</h1><p class="sub">どちらか1つでも、始められます。</p><div class="hub"><button data-a="make"><span class="fs">${t.use ? SORA : ['w1', 'd0', 'r0'].map(k => `<span class="face"><img src="tr/${k}_f.jpg" alt=""></span>`).join('')}</span><span><b>姿を作る</b><span class="sub">${t.use ? '作りました。変えられます' : '人でも、動物でも、ロボットでも'}</span></span>${ic('go')}</button><button data-a="talk"><span class="q0">「」</span><span><b>話し方を合わせる</b><span class="sub">好きなことや性格から、6問</span></span>${ic('go')}</button></div>`); }
+
+/* 姿を作る。1人1体、作り直しを含めて3回まで */
+const trPic = k => `<img src="tr/${k}.jpg" alt="${KINDS.find(x => x[0] === k[0])[1]}のトレーナー">`;
+function make() { const t = S.tr; if (!t.left) return made(t.use || t.made.at(-1));
+  open(`<h1>どんなトレーナーと、<br>動きたいですか</h1><div class="kinds">${KINDS.map(([k, n]) => `<button data-a="kind:${k}" aria-pressed="${t.kind === k}"><img src="tr/${k}${t.mood}_f.jpg" alt=""><span>${n}</span></button>`).join('')}</div>
+  <div class="seg sm" role="group" aria-label="雰囲気">${MOODS.map(([k, n]) => `<button data-a="mood:${k}" aria-pressed="${t.mood === k}">${n}</button>`).join('')}</div>
+  <label>ほかの希望（任意）<input id="t-wish" maxlength="60" value="${esc(t.wish)}" placeholder="例：釣りが好きそうな人" autocomplete="off"></label>
+  <div class="foot col"><p class="sub">本番では、選んだ内容を画像生成AIに送ります。実在の人やキャラクターには似せられません。</p><button class="main" data-a="born">同意して作る（あと${t.left}回）</button></div>`, true); }
+function made(k, fresh) { const t = S.tr; t.see = k; t.fresh = !!fresh;
+  open(`<div class="born${fresh ? ' new' : ''}">${trPic(k)}</div><h1>${fresh ? 'できました' : 'この姿にしますか'}</h1>${t.made.length > 1 ? `<div class="tries">${t.made.map(m => `<button data-a="see:${m}" aria-pressed="${m === k}" aria-label="作った姿を見る"><img src="tr/${m}_f.jpg" alt=""></button>`).join('')}</div>` : ''}
+  <label>名前<input id="t-name" maxlength="10" value="${esc(t.name)}" placeholder="例：ソラ" autocomplete="off"></label>
+  <p class="sub" style="margin-top:14px">あなただけに見えます。運動の内容と安全の決まりは、どの姿でも同じです。${t.wish ? '見本では、書いた希望は絵に入りません。' : ''}</p>
+  <div class="foot col"><button class="main" data-a="wear:${k}">このトレーナーにする</button>${t.left ? `<button class="link" data-a="make">作り直す（あと${t.left}回）</button>` : '<span class="sub">3回、作り終えました</span>'}</div>`, true); }
+
+/* 最初の設定。必ず聞くのは3つだけ。押すと次へ進む */
+const MUST = Object.keys(ASKS).filter(k => ASKS[k].must), kid = () => S.u.age === '17歳以下';
+const more = () => { const no = /分からない|使わない/.test(S.u.want || ''); return kid() ? ['want', no ? 'cond' : 'why'] : ['want', no ? 'cond' : 'why', 'pay', 'body']; };
+const rest1 = () => ['want', 'why', 'cond', 'pay'].find(k => !S.u[k] && !(k === 'pay' && kid()));
+const asks = () => { const q = TALK[S.u.worry]; return q ? [q, ...ASK.filter(x => x !== q)].slice(0, 4).map((x, i, l) => i === 3 && !l.includes(ASK[3]) ? ASK[3] : x) : ASK; };
+const seen = () => { try { localStorage.setItem('fitfit-setup', '1'); } catch {} };
+const wel = '<div class="wel"><img src="sora.webp" alt=""></div>';
+function setup(k = 'hi', one) {
+  if (k === 'hi') return open(`${wel}<h1>はじめまして、<br>SORAです</h1><p class="sub" style="margin-top:10px">3つだけ教えてください。15秒で終わります。</p><div class="foot col"><button class="main" data-a="setup:age">はじめる</button><button class="link" data-a="skip">設定をとばして、見本を見る</button></div>`, true);
+  if (k === 'done') { seen(); return open(`${wel}<h1>準備ができました</h1><p style="margin-top:10px">${FIRST[S.u.freq] || '3回だけ、一緒に動きましょう。'}</p><p class="sub" style="margin-top:6px">${kid() ? '保護者の方と一緒に使ってください。' : ''}治療中の方や、運動を止められている方は、先に医師に相談してください。</p>
+    <div class="nexts"><button class="q" data-a="make">トレーナーの姿を作る${ic('go')}</button><button class="q" data-a="setup:want">もう少し教える（${more().length}問・とばせます）${ic('go')}</button></div><div class="foot"><button class="main" data-a="close">今日の画面へ</button></div>`, true); }
+  const q = ASKS[k], l = q.must ? MUST : more(), i = l.indexOf(k), back = i > 0 ? l[i - 1] : q.must ? 'hi' : 'done';
+  const top = one ? '' : `<div class="qtop"><button class="dot" data-a="setup:${back}" aria-label="前へ戻る">${ic('back')}</button><span class="bar" role="img" aria-label="${l.length}問のうち${i + 1}問目"><i style="width:${(i + 1) / l.length * 100}%"></i></span></div>`, h = `${top}<h1>${q.q}</h1><p class="sub" style="margin-top:8px">${q.why}</p>`, t = one ? `:${one}` : '';
+  if (k === 'body') { const b = S.u; return open(`${h}<form id="bf"><label>性別</label><div class="lk sx">${['女性', '男性', 'その他', '答えない'].map(x => `<button type="button" class="chip" data-a="sex:${x}" aria-pressed="${b.sex === x}">${x}</button>`).join('')}</div>
+    <div class="hw"><label>身長（cm）<input id="b-h" type="number" inputmode="decimal" step="0.1" min="100" max="230" value="${b.h || ''}" placeholder="任意"></label><label>体重（kg）<input id="b-w" type="number" inputmode="decimal" step="0.1" min="25" max="250" value="${b.w || ''}" placeholder="任意"></label></div>
+    <p class="sub" style="margin-top:20px">分かるものだけで大丈夫です。</p><input type="hidden" id="b-one" value="${one || ''}"><div class="foot col"><button class="main">保存する</button>${one ? '' : '<button type="button" class="link" data-a="fin">とばして終わる</button>'}</div></form>`, true); }
+  open(`${h}<div class="ops s${q.two ? ' two' : ''}">${q.o.map((x, j) => `<button data-a="ans:${k}:${j}${t}" aria-pressed="${S.u[k] === x}"><b>${x}</b></button>`).join('')}</div>${q.must || one ? '' : `<div class="foot col"><button class="link" data-a="${l[i + 1] ? 'setup:' + l[i + 1] : 'fin'}">とばす</button></div>`}`, true); }
+/* 答えを見直す。1つずつ直せて、全部消せる */
+function info() { const u = S.u, bd = [u.sex, u.h && u.h + 'cm', u.w && u.w + 'kg'].filter(Boolean).join('、');
+  open(`<h1>あなたの設定</h1><p class="sub">押すと直せます。ほかの人には見えません。</p><div style="margin-top:20px">${Object.entries(ASKS).filter(([k]) => !kid() || !['pay', 'body'].includes(k)).map(([k, q]) => `<button class="set" data-a="setup:${k}:info"><span>${q.name}</span><b>${(k === 'body' ? bd : u[k]) || '<span class="sub">まだ答えていません</span>'}</b>${ic('go')}</button>`).join('')}</div><button class="link" style="margin-top:20px" data-a="wipe">答えを、全部消す</button>`); }
+
 /* できあがり。どう話すか、なぜそうするかを全部見せて、直せるようにする */
 function mine(keep) { const m = S.me, y = box.scrollTop; if (!sits().some(([k]) => k === m.sit)) m.sit = 'am'; const n = notice(m.sit), t = m.off.includes('time') ? '9:00' : '7:00';
   open(`<h1>あなたのSORA</h1><p class="sub">性格で変わるのは、話し方だけです。回数は運動の記録から決め、安全の決まりは変わりません。</p>
   <h2 class="gap">届くお知らせ</h2><div class="seg sm">${sits().map(([k, s]) => `<button data-a="sit:${k}" aria-pressed="${m.sit === k}">${s}</button>`).join('')}</div>
   <div class="push">${SORA}<div><p><b>SORA</b><span class="sub">${t}</span></p><p>${n.base}${n.add}</p></div></div>${n.add ? `<button class="quiet" data-a="nope">この言い方は苦手</button>` : '<p class="sub" style="padding:10px 0">短く、これだけ送ります。</p>'}
+  <h2 class="gap">姿</h2><button class="set" data-a="make"><span class="fs">${SORA}</span><b>${S.tr.use ? '姿を変える' : '姿を作る'}</b>${ic('go')}</button>${S.tr.use ? '<button class="link" data-a="undress">最初の姿に戻す</button>' : ''}
   <h2 class="gap">話し方</h2><button class="set" data-a="mq:0:1"><span>好きなこと</span><b>${m.likes.join('、') || '選んでいません'}</b>${ic('go')}</button>${QS.map((q, i) => `<button class="set" data-a="mq:${i + 2}:1"><span>${q.name}</span><b>${q.o[m[q.k]][0]}</b>${ic('go')}</button>`).join('')}
   <h2 class="gap">運動の記録から</h2>${FACTS.map(f => { const on = !m.off.includes(f.id); return `<button class="fact" role="switch" aria-checked="${on}" data-a="fact:${f.id}"><span><b>${f.see}</b><span class="sub">${on ? f.so : 'この記録は、使いません'}</span></span><i></i></button>`; }).join('')}
   <p class="sub note">見本の記録と文です。本番では、続くほど、あなたに合う言い方が増えます。</p><button class="link" data-a="forget">覚えたことを、全部消す</button>`); if (keep) box.scrollTop = y; }
@@ -180,18 +223,27 @@ function story(w) { const t = todays().find(t => t.who === w), el = $('#story'),
 function step(n) { const l = todays(), t = l[l.findIndex(t => t.who === st) + n]; if (t) story(t.who); else if (n > 0) endStory(); else story(st); }
 function endStory() { if (!st) return; const w = st; st = null; const el = $('#story'); el.className = ''; el.innerHTML = ''; view.inert = $('nav').inert = false; if (tab === 'people') { const x = $('.cir')?.scrollLeft; draw(true); if (x) $('.cir').scrollLeft = x; } else bar(); document.querySelector(`[data-a="story:${w}"]`)?.focus({ preventScroll: true }); }
 
+const redo = a => { const y = box.scrollTop; make(); box.scrollTop = y; box.querySelector(`[data-a="${a}"]`).focus({ preventScroll: true }); };
 const A = {
-  me() { S.me.set ? mine() : ask(0); }, mq(v) { const [i, one] = v.split(':'); if (+i >= QN) { S.me.set = true; draw(true); return mine(); } ask(+i, one); },
+  me() { S.me.set ? mine() : hub(); }, talk: () => ask(0), make, info,
+  kind(k) { S.tr.kind = k; redo('kind:' + k); }, mood(k) { S.tr.mood = k; redo('mood:' + k); }, see: k => made(k),
+  born() { const t = S.tr, k = t.kind + t.mood; if (t.made.includes(k)) return toast('見本では同じ姿になります。種類か雰囲気を変えてください'); t.left--; t.made.push(k); made(k, true); },
+  wear(k) { const t = S.tr, first = !t.use; t.use = k; t.name = $('#t-name').value.trim(); seen(); if (APP) { close(); draw(true); } else go('today'); toast(S.me.set || !first ? 'トレーナーを変えました' : 'はじめまして、SORAです'); },
+  undress() { S.tr.use = null; S.tr.name = ''; draw(true); mine(true); toast('最初の姿に戻しました'); },
+  setup(v) { const [k, one] = (v || 'hi').split(':'); setup(k, one); }, skip() { seen(); close(); }, fin() { close(); draw(true); toast('ありがとうございます。あとで直せます'); },
+  ans(v) { const [k, j, one] = v.split(':'), u = S.u; u[k] = ASKS[k].o[j]; if (kid()) ['pay', 'sex', 'h', 'w'].forEach(x => delete u[x]); draw(true); if (one === 'info') return info(); if (one) return A.fin(); const l = ASKS[k].must ? MUST : more(), n = l[l.indexOf(k) + 1]; n ? setup(n) : ASKS[k].must ? setup('done') : A.fin(); },
+  sex(x) { const u = S.u; u.sex = u.sex === x ? null : x; document.querySelectorAll('.sx button').forEach(b => b.setAttribute('aria-pressed', b.textContent === u.sex)); },
+  wipe() { S.u = {}; draw(true); info(); toast('答えを、全部消しました'); }, mq(v) { const [i, one] = v.split(':'); if (+i >= QN) { S.me.set = true; draw(true); return mine(); } ask(+i, one); },
   like(k) { const m = S.me; if (m.likes.includes(k)) m.likes = m.likes.filter(x => x !== k); else if (m.likes.length < 3) m.likes.push(k); else return toast('3つまでです。どれかを外してください'); const y = box.scrollTop; ask(0, m.set); box.scrollTop = y; box.querySelector(`[data-a="like:${k}"]`).focus({ preventScroll: true }); if (m.set) draw(true); },
   type(v) { const m = S.me, y = box.scrollTop; if (m.type[v[0]] === v[1]) delete m.type[v[0]]; else m.type[v[0]] = v[1]; ask(1); box.scrollTop = y; box.querySelector(`[data-a="type:${v}"]`).focus({ preventScroll: true }); }, noshot() { S.me.shot = null; ask(1); },
   pick(v) { const [i, k, one] = v.split(':'), q = QS[i - 2]; S.me[q.k] = k; if (one) { draw(true); mine(); toast('話し方を変えました'); } else A.mq(String(+i + 1)); },
   sit(k) { S.me.sit = k; mine(true); }, nope() { const m = S.me; m.no.push(notice(m.sit).add); mine(true); toast('この言い方は、もう使いません'); }, fact(id) { const m = S.me; m.off = m.off.includes(id) ? m.off.filter(x => x !== id) : [...m.off, id]; mine(true); box.querySelector(`[data-a="fact:${id}"]`).focus({ preventScroll: true }); },
   keep(k) { S.me.how = S.as = k; draw(); toast(`これからは、${QS[1].o[k][0]}話します`); }, forget() { S.me = fresh(); close(); draw(true); toast('SORAが覚えたことを、全部消しました'); },
-  look() { open(`<h1>画面の色</h1><div class="cols">${pal()}</div>`); }, color(k) { const f = document.activeElement?.closest('.cols'); paint(k, true); f?.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); },
+  look() { open(`<h1>画面の色</h1><div class="cols">${pal()}</div>${APP ? '' : `<button class="q" style="margin-top:28px" data-a="${S.u.age ? 'info' : 'setup:hi'}">${S.u.age ? 'あなたの設定を見直す' : '最初の設定をする'}${ic('go')}</button>`}`); }, color(k) { const f = document.activeElement?.closest('.cols'); paint(k, true); f?.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); },
   tab: go, close, today: () => go('today'), cart,
   train() { if (APP) { close(); return tell('train'); } if (S.rest) return go('today'); const first = !S.trained; S.trained = true; if (first) S.pt += RULE.train; draw(true);
     open(`<h1>お疲れ様でした！</h1><p class="n" style="font-size:112px;line-height:1.15;text-align:center;margin-top:12px">3<small style="font-size:20px"> 回</small></p>${S.me.set ? `<p style="text-align:center;margin-bottom:10px">${QS[2].o[S.me.praise][1]}</p>` : ''}<p style="text-align:center;font-weight:700" class="${first ? 'y' : ''}">${first ? `+${RULE.train}ポイント` : '今日のポイントは、受け取り済みです'}</p><p class="sub" style="text-align:center;margin-top:10px">運動の画面は今のアプリと同じなので、ここでは省いています。</p>
-    ${S.ads < RULE.adMax ? `<button class="main" data-a="ad">広告を見て、あと${RULE.ad}ポイント</button>` : '<button class="main" data-a="tab:shop">ショップを見る</button>'}<button class="ghost wide" data-a="write">みんなに投稿する</button>`); },
+    ${S.ads < RULE.adMax ? `<button class="main" data-a="ad">広告を見て、あと${RULE.ad}ポイント</button>` : '<button class="main" data-a="tab:shop">ショップを見る</button>'}<button class="ghost wide" data-a="write">みんなに投稿する</button>${S.u.age && rest1() ? `<button class="q one1" data-a="setup:${rest1()}:1">1問だけ、教えてください${ic('go')}</button>` : ''}`); },
   ad() { if (S.ads >= RULE.adMax) return; let s = 5; open(`<h2 style="line-height:32px">広告</h2><div class="ad"><b style="font-size:22px">ここに広告が流れます</b><span style="font-size:14px">見本では5秒です</span></div><button class="main" id="adb" data-a="adok" disabled>あと5秒</button>`);
     clock = setInterval(() => { const b = $('#adb'); if (--s > 0) b.textContent = `あと${s}秒`; else { clearInterval(clock); b.disabled = false; b.textContent = `${RULE.ad}ポイントを受け取る`; } }, 1000); },
   adok() { S.ads++; S.pt += RULE.ad; go('shop'); toast(`+${RULE.ad}ポイント。合計${num(S.pt)}ポイントです`); },
@@ -250,10 +302,11 @@ $('#story').addEventListener('click', e => { if (e.detail && Date.now() - downAt
 let tapAt = 0, tapOn = ''; document.addEventListener('click', e => { const m = e.target.closest('[data-dt]'); if (!m || e.target.closest('button')) return; const id = m.dataset.dt, n = Date.now(); if (tapOn === id && n - tapAt < 350) { if (!S.cheer.includes(id)) A.cheer(id); m.insertAdjacentHTML('beforeend', `<span class="pop">${ic('heart')}</span>`); setTimeout(() => m.querySelector('.pop')?.remove(), 700); tapOn = ''; } else { tapOn = id; tapAt = n; } });
 document.addEventListener('scroll', e => { const c = e.target; if (!c.classList?.contains('car')) return; const i = Math.round(c.scrollLeft / c.clientWidth); c.parentElement.querySelectorAll('.dts i').forEach((d, j) => d.classList.toggle('on', i === j)); }, true);
 document.addEventListener('keydown', e => { if (st) { if (e.key === 'Escape') endStory(); else if (e.target.id !== 'si' && e.key === 'ArrowRight') step(1); else if (e.target.id !== 'si' && e.key === 'ArrowLeft') step(-1); return; } if (e.key === 'Escape' && sheet.classList.contains('on')) close(); });
-document.addEventListener('input', e => { const id = e.target.id; if (id === 'p-text') S.draft.post = e.target.value; else if (id.startsWith('h-')) S.draft[id.slice(2)] = e.target.value; });
+document.addEventListener('input', e => { const id = e.target.id; if (id === 'p-text') S.draft.post = e.target.value; else if (id === 't-wish') S.tr.wish = e.target.value; else if (id.startsWith('h-')) S.draft[id.slice(2)] = e.target.value; });
 document.addEventListener('change', async e => { if (e.target.id === 'me-file' && e.target.files[0]) { try { S.me.shot = await shrink(e.target.files[0]); ask(1); } catch { toast('この画像は開けませんでした。別の画像を選んでください'); } return; } if (e.target.id !== 'p-file' || !e.target.files[0]) return; try { S.draft.photo = await shrink(e.target.files[0]); A.write(); } catch { toast('この写真は開けませんでした。別の写真を選んでください'); } });
 document.addEventListener('submit', e => { e.preventDefault(); const v = id => $('#' + id).value.trim();
   if (e.target.id === 'sf' && v('si')) { const w = st, ok = sendDM($('#si').value, w, `${w}さんの「今日の1枚」への返信`); if (ok) $('#si').value = ''; $('#si').blur(); toast(ok ? `${w}さんに送りました（見本）` : '相手が受け取ると、続けて送れます'); }
+  if (e.target.id === 'bf') { S.u.h = +v('b-h') || null; S.u.w = +v('b-w') || null; return v('b-one') === 'info' ? info() : A.fin(); }
   if (e.target.id === 'cf') say($('#ci').value);
   if (e.target.id === 'rf' && v('ri')) { (S.reps[S.rid] ||= []).push(['あなた', v('ri')]); draw(true); A.reply(S.rid); toast('返信しました（見本なので、だれにも届きません）'); }
   if (e.target.id === 'df') sendDM($('#di').value);
@@ -261,7 +314,7 @@ document.addEventListener('submit', e => { e.preventDefault(); const v = id => $
     S.agreed = true; const id = 'm' + Date.now(); S.posts.unshift({ id, who: 'あなた', me: true, when: 'たった今', group: (COMMUNITIES.find(c => c.id === S.draft.to && S.groups.includes(c.id)) || COMMUNITIES.find(c => S.groups.includes(c.id)))?.name || 'みんな', text, photo, did: S.trained ? S.did : null }); delete S.draft.post; delete S.draft.photo; S.pv = 'posts'; go('people'); toast('投稿しました（見本なので、だれにも届きません）');
     ['みお', 'はる'].forEach((w, i) => setTimeout(() => { if (S.off.includes(id)) return; S.got[id] = [w, ...(S.got[id] || [])]; if (tab === 'people' && !S.dm && !st && !sheet.classList.contains('on')) draw(true); toast(`${w}さんが応援しました（見本）`); }, 3500 + i * 3000)); }
   if (e.target.id === 'hf' && v('h-title') && v('h-place')) { const f = Math.max(0, +v('h-fee') || 0); S.mine.unshift({ id: 'h' + Date.now(), pic: 'park', title: v('h-title'), d: v('h-d'), time: v('h-time'), place: v('h-place'), fee: f, tag: f ? [] : ['無料'], host: 'あなた（見本）', about: '主催者が書いた説明が、ここに入ります。' }); S.draft = {}; S.seg = 'ev'; S.tag = 'すべて'; go('events'); toast('載せると、このように見えます'); } });
-addEventListener('hashchange', () => { const t = location.hash.slice(1); if (V[t] && t !== tab) go(t); });
+addEventListener('hashchange', () => { const t = location.hash.slice(1); if (V[t] && t !== tab) go(t); else if (t === 'start') setup(); else if (t === 'trainer') make(); });
 
 if (APP) { document.body.classList.add('app'); document.querySelector('meta[name=viewport]').content += ',viewport-fit=cover,user-scalable=no'; tab = 'chat';
   addEventListener('focusin', e => document.body.classList.toggle('kb', e.target.matches('input:not([type=checkbox],[type=file]),textarea'))); addEventListener('focusout', () => document.body.classList.remove('kb'));
@@ -269,6 +322,6 @@ if (APP) { document.body.classList.add('app'); document.querySelector('meta[name
     inset(t, b) { document.body.style.setProperty('--t', t + 'px'); document.body.style.setProperty('--b', b + 'px'); const l = $('#log'); if (l && !l.matches('.first')) l.scrollTop = 1e6; },
     trained(n, name, quiet) { S.did = [n, name]; const first = !S.trained; S.trained = true; if (first) S.pt += RULE.train; if (!sheet.classList.contains('on')) draw(true); if (first && !quiet) toast(`+${RULE.train}ポイント。合計${num(S.pt)}ポイントです`); } }; }
 let kept = null; try { kept = localStorage.getItem('fitfit-color'); } catch {} paint(COLORS.some(c => c[0] === kept) ? kept : 'black');
-const start = d => { if (d?.S) Object.assign(S, d.S); const t = d?.tab || location.hash.slice(1); if (V[t]) tab = t; draw(); }, hot = window.claude?.hot;
+const start = d => { if (d?.S) Object.assign(S, d.S); const t = d?.tab || location.hash.slice(1); if (V[t]) tab = t; draw(); if (APP || d) return; let done = 1; try { done = localStorage.getItem('fitfit-setup'); } catch {} if (t === 'trainer') make(); else if (t === 'start' || (!V[t] && !done)) setup(); }, hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ S, tab })); hot?.ready ? hot.ready(start) : start(hot?.data); tell('ready');
 }
