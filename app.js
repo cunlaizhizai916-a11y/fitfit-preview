@@ -12,6 +12,7 @@ const I = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>', go: '<path d="M9 5l7 7-7 7"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', more: '<circle cx="5" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="19" cy="12" r="1.200"/>', back: '<path d="M15 5l-7 7 7 7"/>', photo: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.500" cy="10" r="1.600"/><path d="M4 17l5-4 4 3 3-2.500 4 3.500"/>',
   cheer: '<path d="M4 10v4h3l8 4V6l-8 4zM18.500 9a4 4 0 0 1 0 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   send: '<path d="M21 4L3 10.500l7 3.500 3.500 7zM21 4L10 14"/>', talk: '<path d="M12 4a8 8 0 1 1-3.600 15.100L4 20l1-4.200A8 8 0 0 1 12 4z"/>', heart: '<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7.200 4.300 4.300 0 0 1 20 9.300C20 15 12 20 12 20z"/>', save: '<path d="M6 4h12v16l-6-4.500L6 20z"/>', grid: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>', pen: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>',
+  tune: '<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>' };
 /* 画面の色。中身は index.html の data-c */
 const COLORS = [['black', '黒', '#000'], ['sumi', '墨', '#26282a'], ['kon', '紺', '#0f1c30'], ['white', '白', '#fff'], ['cream', 'クリーム', '#f7f2e6'], ['sora', '空色', '#e6f0f6']];
@@ -33,7 +34,9 @@ const mini = e => `<button class="mini" data-a="ev:${e.id}">${day(e)}<span><span
 const goes = e => { const l = (e.go || []).filter(w => !S.hidden.includes(w)); return l.length ? `<span class="gos"><span class="fs">${l.map(face).join('')}</span><span class="sub">${l[0]}さん${l.length > 1 ? `たち${l.length}人` : ''}が参加します</span></span>` : ''; };
 const fee = n => n ? yen(n) : '無料';
 
-const S = { pt: 2940, trained: false, ads: 0, goal: 'protein', cart: [], log: [['s', 'こんにちは、SORAです。体のことでも、続かない悩みでも、そのまま話してください。']], reps: {}, nu: 0, seg: 'ev', tag: 'すべて', joined: [], groups: ['c1'], cheer: [], posts: [], mine: [], draft: {}, rest: false, did: [3, 'スクワット'], pv: 'posts', dm: null, dms: DMS.map(t => ({ ...t })), agreed: false, hidden: [], off: [], got: {}, saved: [], seen: [], prof: null, one: null, ptab: 'grid' };
+/* 専属トレーナー。set=作り終えた、likes=好きなこと、type=診断の文字、off=使わない記録、no=苦手な言い方。端末の外へは出さない */
+function fresh() { return { set: false, likes: [], type: {}, shot: null, tone: null, how: null, praise: null, rest: null, off: [], no: [], sit: 'am' }; }
+const S = { pt: 2940, trained: false, ads: 0, goal: 'protein', cart: [], log: [['s', 'こんにちは、SORAです。体のことでも、続かない悩みでも、そのまま話してください。']], reps: {}, nu: 0, seg: 'ev', tag: 'すべて', joined: [], groups: ['c1'], cheer: [], posts: [], mine: [], draft: {}, rest: false, did: [3, 'スクワット'], pv: 'posts', dm: null, dms: DMS.map(t => ({ ...t })), agreed: false, hidden: [], off: [], got: {}, saved: [], seen: [], prof: null, one: null, ptab: 'grid', me: fresh() };
 let tab = 'today', opener = null, timer = 0, clock = 0;
 const prod = id => PRODUCTS.find(p => p.id === id), events = () => [...S.mine, ...EVENTS], ev = id => events().find(e => e.id === id);
 const NOTE = '<p class="sub note">見本の画面です。商品・人・イベントは架空で、数字は仮です。写真はAIで作りました。</p>';
@@ -41,12 +44,12 @@ const SORA = '<span class="face"><img src="sora.webp" alt=""></span>';
 
 const V = {
   today() { const g = prod(S.goal), r = Math.min(1, S.pt / g.pt);
-    return `<div class="hero"><img src="sora.webp" alt="担当トレーナーのSORA"><button class="pal" data-a="look" aria-label="画面の色を変える">${ic('color')}</button><button class="ghost bal" data-a="tab:shop"><span class="n">${num(S.pt)}</span>&nbsp;ポイント</button><div>
-    <h1>${S.rest ? '今日は、<br>休む日にしましょう' : S.trained ? '今日の分、<br>できました' : '3回だけ、<br>動きましょう'}</h1><p class="sub" style="margin:10px 0 28px">${S.rest ? '休むのも、続けるうちの1つです。' : S.trained ? 'また明日、お待ちしています。' : `終わると${RULE.train}ポイントもらえます。`}</p>
+    return `<div class="hero"><img src="sora.webp" alt="担当トレーナーのSORA"><button class="pal" data-a="look" aria-label="画面の色を変える">${ic('color')}</button><button class="ghost mine" data-a="me">${S.me.set ? 'あなたのSORA' : '専属にする'}</button><button class="ghost bal" data-a="tab:shop"><span class="n">${num(S.pt)}</span>&nbsp;ポイント</button><div>
+    <h1>${S.rest ? '今日は、<br>休む日にしましょう' : S.trained ? '今日の分、<br>できました' : '3回だけ、<br>動きましょう'}</h1><p class="sub" style="margin:10px 0 28px">${S.rest ? '休むのも、続けるうちの1つです。' : S.trained ? 'また明日、お待ちしています。' : S.me.set ? hooks()[0] : `終わると${RULE.train}ポイントもらえます。`}</p>
     ${S.rest ? '<button class="main" data-a="tab:chat">SORAに相談する</button>' : `<button class="main" data-a="train">${S.trained ? 'もう一度、動く' : 'はじめる'}</button>`}
     <button class="goal" data-a="tab:shop"><span class="ring" style="--r:${r}">${img(g.id)}</span><span>${g.name}まで、${r < 1 ? `あと${num(g.pt - S.pt)}` : '届きました'}</span>${ic('go')}</button></div></div>`; },
-  chat() { const first = S.log.length === 1, next = REPLY[S.last]?.next || [];
-    return `<div class="chead">${SORA}<div><h2>SORAに相談</h2><p class="sub">見本です。決まった返事だけします。</p></div></div><div id="log" aria-live="polite"${first ? ' class="first"' : ''}>${first ? `<div class="hi"><img src="sora.webp" alt=""><h1>今日は、<br>どうしましたか</h1></div>${ASK.map((q, i) => `<button class="q" data-a="ask:${i}">${q}${ic('go')}</button>`).join('')}<p class="sub">SORAはAIです。診断や治療はできません。</p>` : S.log.map(line).join('')}</div>
+  chat() { const first = S.log.length === 1, next = [...(S.me.set && REPLY[S.last]?.k ? ['別の説明で'] : []), ...(REPLY[S.last]?.next || [])];
+    return `<div class="chead">${SORA}<div><h2>SORAに相談</h2><p class="sub">見本です。決まった返事です</p></div><button class="dot" data-a="me" aria-label="${S.me.set ? 'SORAの話し方を直す' : 'SORAを、あなた専属にする'}">${ic('tune')}</button></div><div id="log" aria-live="polite"${first ? ' class="first"' : ''}>${first ? `<div class="hi"><img src="sora.webp" alt=""><h1>今日は、<br>どうしましたか</h1></div>${ASK.map((q, i) => `<button class="q" data-a="ask:${i}">${q}${ic('go')}</button>`).join('')}<p class="sub">SORAはAIです。診断や治療はできません。</p>` : S.log.map(line).join('')}</div>
     <div class="cfoot">${next.length && !first ? `<div class="row">${next.map(q => `<button class="chip" data-a="say:${q}">${q}</button>`).join('')}</div>` : ''}<form id="cf"><input id="ci" aria-label="相談を書く" placeholder="悩みを、そのまま書いてください" autocomplete="off" maxlength="300"><button aria-label="送る">${ic('up')}</button></form></div>`; },
   people() { if (S.dm) return thread(S.dm); if (S.one) return `${head('投稿')}${post(findP(S.one))}`; if (S.prof) return profile(S.prof); if (S.pv === 'dm') return inbox(); const n = unread();
     return `<div class="top ph0"><h1>みんな</h1><span class="acts"><button class="dot" data-a="write" aria-label="投稿する">${ic('plus')}</button><button class="dot" data-a="pv:dm" aria-label="メッセージ${n ? `、未読${n}件` : ''}">${ic('send')}${n ? `<i class="bdg n">${n}</i>` : ''}</button><button class="dot" data-a="prof:あなた" aria-label="自分のページ">${face('あなた')}</button></span></div>${circles()}${feed()}
@@ -112,7 +115,7 @@ function redraw(id) { const v = $('#' + id)?.value || '', f = document.activeEle
 
 const earn = (a, t, s, p, done) => `<button class="earn${done ? ' done' : ''}" data-a="${a}" ${done ? 'disabled' : ''}><span class="ck">${done ? ic('ok') : ''}</span><span><b>${t}</b><span class="sub">${s}</span></span><b class="n">+${p}</b></button>`;
 const card = (e, big) => `<div class="ev${big ? ' one' : ''}"><button class="card" data-a="ev:${e.id}">${pic(e.pic)}<span class="t"><h3>${esc(e.title)}</h3><span class="sub">${big ? dt(e) : dt(e).split('）')[0] + '）'}<br>${esc(e.place)}　${fee(e.fee)}</span></span></button>${mark('ev:' + e.id)}</div>`;
-const line = ([w, t, a]) => w === 'd' ? `<p class="dv"><span>${t}</span></p>` : w === 'e' || (w === 'a' && a.startsWith('ev:')) ? mini(ev(w === 'e' ? t : a.slice(3))) : w === 'a' ? `<button class="act" data-a="${a}">${t}${ic('go')}</button>` : `<div class="m${w === 'me' ? ' me' : ''}">${esc(t)}</div>`;
+const line = ([w, t, a]) => w === 'd' ? `<p class="dv"><span>${t}</span></p>` : w === 'e' || (w === 'a' && a.startsWith('ev:')) ? mini(ev(w === 'e' ? t : a.slice(3))) : w === 'w' ? `<button class="why" data-a="${a}">${t}</button>` : w === 'a' ? `<button class="act" data-a="${a}">${t}${ic('go')}</button>` : `<div class="m${w === 'me' ? ' me' : ''}">${esc(t)}</div>`;
 
 function draw(keep) { const y = view.scrollTop; view.className = tab === 'people' && S.dm ? 'chat dmv' : tab; view.innerHTML = V[tab](); view.scrollTop = keep ? y : 0;
   badge(); $('nav').hidden = tab === 'people' && !!S.dm; const l = $('#log'); if (l && !l.matches('.first')) l.scrollTop = 1e6; bar(); }
@@ -124,9 +127,36 @@ function open(html) { clearInterval(clock); hush(); if (!sheet.classList.contain
 function close() { clearInterval(clock); sheet.classList.remove('on'); sheet.inert = true; view.inert = $('nav').inert = false; if (opener) document.querySelector(`#view [data-a="${CSS.escape(opener)}"]`)?.focus({ preventScroll: true }); opener = null; bar(); }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => e.classList.remove('on'), 2400); }
 
-function say(text) { text = text.trim(); if (!text) return; S.log.push(['me', text]); S.last = -1; draw(); S.last = REPLY.findIndex(r => r.re.test(text)); const r = REPLY[S.last], log = $('#log');
+function say(text) { text = text.trim(); if (!text) return; S.log.push(['me', text]); const was = S.last, again = text === '別の説明で' && S.me.set && REPLY[was]?.k; S.last = -1; draw(); S.last = again ? was : REPLY.findIndex(r => r.re.test(text)); const r = REPLY[S.last], log = $('#log'), o = QS[1].o; let as = S.me.how; if (again) { const l = Object.keys(o); as = l[(l.indexOf(S.as || as) + 1) % l.length]; } S.as = as;
   log.insertAdjacentHTML('beforeend', '<div class="m dots" aria-label="入力中"><i></i><i></i><i></i></div>'); log.scrollTop = 1e6;
-  setTimeout(() => { r.t.forEach(t => S.log.push(['s', t])); if (r.act) S.log.push(['a', ...r.act]); if (tab === 'chat') { const v = $('#ci').value, f = document.activeElement?.id === 'ci'; draw(); $('#ci').value = v; if (f) $('#ci').focus(); } }, 900); }
+  setTimeout(() => { const mine = S.me.set && r.k; (mine ? talk(r.k, as, again) : r.t).forEach(t => S.log.push(['s', t])); if (r.act && !again) S.log.push(['a', ...r.act]);
+    if (mine) S.log.push(as === S.me.how ? ['w', `あなたに合わせて、${o[as][0]}話しました`, 'me'] : ['a', `これからも、${o[as][0]}話して`, 'keep:' + as]); if (tab === 'chat') { const v = $('#ci').value, f = document.activeElement?.id === 'ci'; draw(); $('#ci').value = v; if (f) $('#ci').focus(); } }, 900); }
+
+/* 言い方を組み立てる。中身（すすめる運動・注意）は、だれでも同じ */
+const hooks = () => { const m = S.me, l = m.likes.map(k => LIKES[k][0]); return [...l, ADD[m.how], ADD[m.praise]].filter(Boolean); };
+function talk(k, as, again) { const p = PARTS[k], like = k === '続' && S.me.likes[0] ? LIKES[S.me.likes[0]][1] : p.like, t = { ...p, like }; return [again ? '' : OPEN[S.me.tone], ...(as === 'do' ? [t.do, t.why] : [t[as], t.do]), p.note].filter(Boolean); }
+const sits = () => SITS.filter(([k]) => k !== 'tue' || !S.me.off.includes('tue'));
+function notice(k) { const m = S.me, n = NOTICE[k], base = (k === 'gap' ? n[m.rest] : n)[m.tone], add = k === 'gap' && m.rest === 'wait' ? '' : k === 'tue' ? '' : hooks().find(h => !m.no.includes(h) && !(k === 'gap' && h === ADD.num)) || ''; return { base, add }; }
+
+/* 専属にする質問。1画面に1つ。QN=好きなこと・診断・せりふ4つ */
+const QN = QS.length + 2;
+function ask(i, one) { const m = S.me, top = one ? '' : `<div class="qtop">${i ? `<button class="dot" data-a="mq:${i - 1}" aria-label="前の質問へ">${ic('back')}</button>` : ''}<span class="bar" role="img" aria-label="${QN}問のうち${i + 1}問目"><i style="width:${(i + 1) / QN * 100}%"></i></span></div>`, next = one ? 'me' : `mq:${i + 1}`;
+  if (i === 0) return open(`${top}<h1>好きなことは、<br>何ですか</h1><p class="sub">3つまで。たとえ話と、お知らせに使います。</p><div class="lk">${Object.keys(LIKES).map(k => `<button class="chip" data-a="like:${k}" aria-pressed="${m.likes.includes(k)}">${k}</button>`).join('')}</div><div class="foot"><button class="main" data-a="${next}">${one ? '決める' : m.likes.length ? '次へ' : 'とばす'}</button></div>`);
+  if (i === 1) return open(`${top}<h1>性格診断の結果は、<br>ありますか</h1><p class="sub">MBTIなどの結果を、話し方の最初の見当に使います。違っていたら、あとで直せます。</p>
+    ${m.shot ? `<div class="shot"><img src="${m.shot}" alt="載せた診断結果"><button class="ghost" data-a="noshot">外す</button></div>` : ''}<label class="pick upl">${ic('photo')}<span>${m.shot ? '別の画面を選ぶ' : '結果の画面を載せる'}</span><input id="me-file" type="file" accept="image/*"></label>
+    ${m.shot ? '<p class="sub">本番では、AIが画面から読み取ります。見本では読み取れないので、下で選んでください。</p>' : ''}<div class="ty">${TYPES.map(([a, an, b, bn], j) => [[a, an], [b, bn]].map(([c, n]) => `<button data-a="type:${j}${c}" aria-pressed="${m.type[j] === c}"><b>${c}</b><span>${n}</span></button>`).join('')).join('')}</div>
+    <div class="foot"><button class="main" data-a="${next}">${one ? '決める' : Object.keys(m.type).length ? '次へ' : 'とばす'}</button></div>`);
+  const q = QS[i - 2], g = !one ? Object.values(m.type).map(c => q.by[c]).find(Boolean) : null;
+  open(`${top}<h1>${q.q}</h1>${g ? '<p class="sub">診断の結果から、近そうな方に印を付けました。</p>' : ''}<div class="ops">${Object.entries(q.o).map(([k, [n, t]]) => `<button data-a="pick:${i}:${k}${one ? ':1' : ''}" aria-pressed="${m[q.k] === k}"><span class="sub">${n}${g === k ? '<i>診断から</i>' : ''}</span><b>${t}</b></button>`).join('')}</div>`); }
+
+/* できあがり。どう話すか、なぜそうするかを全部見せて、直せるようにする */
+function mine(keep) { const m = S.me, y = box.scrollTop; if (!sits().some(([k]) => k === m.sit)) m.sit = 'am'; const n = notice(m.sit), t = m.off.includes('time') ? '9:00' : '7:00';
+  open(`<h1>あなたのSORA</h1><p class="sub">性格で変わるのは、話し方だけです。回数は運動の記録から決め、安全の決まりは変わりません。</p>
+  <h2 class="gap">届くお知らせ</h2><div class="seg sm">${sits().map(([k, s]) => `<button data-a="sit:${k}" aria-pressed="${m.sit === k}">${s}</button>`).join('')}</div>
+  <div class="push">${SORA}<div><p><b>SORA</b><span class="sub">${t}</span></p><p>${n.base}${n.add}</p></div></div>${n.add ? `<button class="quiet" data-a="nope">この言い方は苦手</button>` : '<p class="sub" style="padding:10px 0">短く、これだけ送ります。</p>'}
+  <h2 class="gap">話し方</h2><button class="set" data-a="mq:0:1"><span>好きなこと</span><b>${m.likes.join('、') || '選んでいません'}</b>${ic('go')}</button>${QS.map((q, i) => `<button class="set" data-a="mq:${i + 2}:1"><span>${q.name}</span><b>${q.o[m[q.k]][0]}</b>${ic('go')}</button>`).join('')}
+  <h2 class="gap">運動の記録から</h2>${FACTS.map(f => { const on = !m.off.includes(f.id); return `<button class="fact" role="switch" aria-checked="${on}" data-a="fact:${f.id}"><span><b>${f.see}</b><span class="sub">${on ? f.so : 'この記録は、使いません'}</span></span><i></i></button>`; }).join('')}
+  <p class="sub note">見本の記録と文です。本番では、続くほど、あなたに合う言い方が増えます。</p><button class="link" data-a="forget">覚えたことを、全部消す</button>`); if (keep) box.scrollTop = y; }
 
 function cart() { const items = S.cart.map((c, i) => ({ ...prod(c.id), i, swap: c.swap })), sub = items.reduce((a, p) => a + (p.swap ? 0 : p.yen), 0), left = Math.max(0, RULE.free - sub), ship = left ? RULE.ship : 0;
   if (!items.length) return open('<h1>かごは空です</h1><p class="sub">商品を選ぶと、ここに入ります。</p><button class="main" data-a="close">商品を見る</button>');
@@ -151,10 +181,16 @@ function step(n) { const l = todays(), t = l[l.findIndex(t => t.who === st) + n]
 function endStory() { if (!st) return; const w = st; st = null; const el = $('#story'); el.className = ''; el.innerHTML = ''; view.inert = $('nav').inert = false; if (tab === 'people') { const x = $('.cir')?.scrollLeft; draw(true); if (x) $('.cir').scrollLeft = x; } else bar(); document.querySelector(`[data-a="story:${w}"]`)?.focus({ preventScroll: true }); }
 
 const A = {
+  me() { S.me.set ? mine() : ask(0); }, mq(v) { const [i, one] = v.split(':'); if (+i >= QN) { S.me.set = true; draw(true); return mine(); } ask(+i, one); },
+  like(k) { const m = S.me; if (m.likes.includes(k)) m.likes = m.likes.filter(x => x !== k); else if (m.likes.length < 3) m.likes.push(k); else return toast('3つまでです。どれかを外してください'); const y = box.scrollTop; ask(0, m.set); box.scrollTop = y; box.querySelector(`[data-a="like:${k}"]`).focus({ preventScroll: true }); if (m.set) draw(true); },
+  type(v) { const m = S.me, y = box.scrollTop; if (m.type[v[0]] === v[1]) delete m.type[v[0]]; else m.type[v[0]] = v[1]; ask(1); box.scrollTop = y; box.querySelector(`[data-a="type:${v}"]`).focus({ preventScroll: true }); }, noshot() { S.me.shot = null; ask(1); },
+  pick(v) { const [i, k, one] = v.split(':'), q = QS[i - 2]; S.me[q.k] = k; if (one) { draw(true); mine(); toast('話し方を変えました'); } else A.mq(String(+i + 1)); },
+  sit(k) { S.me.sit = k; mine(true); }, nope() { const m = S.me; m.no.push(notice(m.sit).add); mine(true); toast('この言い方は、もう使いません'); }, fact(id) { const m = S.me; m.off = m.off.includes(id) ? m.off.filter(x => x !== id) : [...m.off, id]; mine(true); box.querySelector(`[data-a="fact:${id}"]`).focus({ preventScroll: true }); },
+  keep(k) { S.me.how = S.as = k; draw(); toast(`これからは、${QS[1].o[k][0]}話します`); }, forget() { S.me = fresh(); close(); draw(true); toast('SORAが覚えたことを、全部消しました'); },
   look() { open(`<h1>画面の色</h1><div class="cols">${pal()}</div>`); }, color(k) { const f = document.activeElement?.closest('.cols'); paint(k, true); f?.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); },
   tab: go, close, today: () => go('today'), cart,
   train() { if (APP) { close(); return tell('train'); } if (S.rest) return go('today'); const first = !S.trained; S.trained = true; if (first) S.pt += RULE.train; draw(true);
-    open(`<h1>お疲れ様でした！</h1><p class="n" style="font-size:112px;line-height:1.15;text-align:center;margin-top:12px">3<small style="font-size:20px"> 回</small></p><p style="text-align:center;font-weight:700" class="${first ? 'y' : ''}">${first ? `+${RULE.train}ポイント` : '今日のポイントは、受け取り済みです'}</p><p class="sub" style="text-align:center;margin-top:10px">運動の画面は今のアプリと同じなので、ここでは省いています。</p>
+    open(`<h1>お疲れ様でした！</h1><p class="n" style="font-size:112px;line-height:1.15;text-align:center;margin-top:12px">3<small style="font-size:20px"> 回</small></p>${S.me.set ? `<p style="text-align:center;margin-bottom:10px">${QS[2].o[S.me.praise][1]}</p>` : ''}<p style="text-align:center;font-weight:700" class="${first ? 'y' : ''}">${first ? `+${RULE.train}ポイント` : '今日のポイントは、受け取り済みです'}</p><p class="sub" style="text-align:center;margin-top:10px">運動の画面は今のアプリと同じなので、ここでは省いています。</p>
     ${S.ads < RULE.adMax ? `<button class="main" data-a="ad">広告を見て、あと${RULE.ad}ポイント</button>` : '<button class="main" data-a="tab:shop">ショップを見る</button>'}<button class="ghost wide" data-a="write">みんなに投稿する</button>`); },
   ad() { if (S.ads >= RULE.adMax) return; let s = 5; open(`<h2 style="line-height:32px">広告</h2><div class="ad"><b style="font-size:22px">ここに広告が流れます</b><span style="font-size:14px">見本では5秒です</span></div><button class="main" id="adb" data-a="adok" disabled>あと5秒</button>`);
     clock = setInterval(() => { const b = $('#adb'); if (--s > 0) b.textContent = `あと${s}秒`; else { clearInterval(clock); b.disabled = false; b.textContent = `${RULE.ad}ポイントを受け取る`; } }, 1000); },
@@ -215,7 +251,7 @@ let tapAt = 0, tapOn = ''; document.addEventListener('click', e => { const m = e
 document.addEventListener('scroll', e => { const c = e.target; if (!c.classList?.contains('car')) return; const i = Math.round(c.scrollLeft / c.clientWidth); c.parentElement.querySelectorAll('.dts i').forEach((d, j) => d.classList.toggle('on', i === j)); }, true);
 document.addEventListener('keydown', e => { if (st) { if (e.key === 'Escape') endStory(); else if (e.target.id !== 'si' && e.key === 'ArrowRight') step(1); else if (e.target.id !== 'si' && e.key === 'ArrowLeft') step(-1); return; } if (e.key === 'Escape' && sheet.classList.contains('on')) close(); });
 document.addEventListener('input', e => { const id = e.target.id; if (id === 'p-text') S.draft.post = e.target.value; else if (id.startsWith('h-')) S.draft[id.slice(2)] = e.target.value; });
-document.addEventListener('change', async e => { if (e.target.id !== 'p-file' || !e.target.files[0]) return; try { S.draft.photo = await shrink(e.target.files[0]); A.write(); } catch { toast('この写真は開けませんでした。別の写真を選んでください'); } });
+document.addEventListener('change', async e => { if (e.target.id === 'me-file' && e.target.files[0]) { try { S.me.shot = await shrink(e.target.files[0]); ask(1); } catch { toast('この画像は開けませんでした。別の画像を選んでください'); } return; } if (e.target.id !== 'p-file' || !e.target.files[0]) return; try { S.draft.photo = await shrink(e.target.files[0]); A.write(); } catch { toast('この写真は開けませんでした。別の写真を選んでください'); } });
 document.addEventListener('submit', e => { e.preventDefault(); const v = id => $('#' + id).value.trim();
   if (e.target.id === 'sf' && v('si')) { const w = st, ok = sendDM($('#si').value, w, `${w}さんの「今日の1枚」への返信`); if (ok) $('#si').value = ''; $('#si').blur(); toast(ok ? `${w}さんに送りました（見本）` : '相手が受け取ると、続けて送れます'); }
   if (e.target.id === 'cf') say($('#ci').value);

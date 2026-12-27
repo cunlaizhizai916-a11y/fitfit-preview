@@ -49,7 +49,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke
 .hero{position:relative;min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:20px 24px 108px;overflow:hidden}
 .hero>img{position:absolute;left:50%;bottom:23%;height:66%;transform:translateX(-50%);max-width:none}
 .hero::after{content:"";position:absolute;inset:36% 0 0;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 85%,transparent) 40%,var(--bg) 60%)}
-.hero>div{position:relative;z-index:1}.hero .bal,.hero .pal{position:absolute;z-index:2;top:20px;background:color-mix(in srgb,var(--bg) 72%,transparent)}.hero .bal{right:20px}.hero .pal{left:20px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.hero>div{position:relative;z-index:1}.hero .bal,.hero .pal{position:absolute;z-index:2;top:20px;background:color-mix(in srgb,var(--bg) 72%,transparent)}.hero .bal{right:20px}.hero .mine{position:absolute;z-index:2;top:20px;left:74px;padding:0 15px;background:color-mix(in srgb,var(--bg) 72%,transparent)}.hero .pal{left:20px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .goal{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;min-height:52px;font-size:13px}.goal>span{flex:1}
 :is([data-c=white],[data-c=cream],[data-c=sora]) .hero>img{bottom:318px;height:calc(100% - 356px)}:is([data-c=white],[data-c=cream],[data-c=sora]) .hero::after{inset:auto 0 0;height:420px;background:linear-gradient(transparent,var(--bg) 74px)}
 /* 色 */
@@ -72,6 +72,16 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke
 .q{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;flex:none}.q svg{width:16px;height:16px;color:var(--sub)}#log.first{padding:0 24px 16px;gap:0}#log.first>.sub{margin-top:14px}
 .hi{position:relative;flex:1 0 190px;max-height:330px;margin:0 -24px 20px;overflow:hidden;background:linear-gradient(90deg,#4d5356,#a9ada8 30%,#777d7e 60%,#50575c)}.hi img{position:absolute;right:-4%;top:6%;height:150%;max-width:none}.hi::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--bg) 62%,transparent),transparent 62%),linear-gradient(transparent 45%,var(--bg))}.hi h1{position:absolute;z-index:1;left:24px;bottom:12px;white-space:nowrap}
 .dv{text-align:center;font-size:12px;color:var(--sub);margin:10px 0}
+.chead>div{flex:1}.chead .dot:last-child{color:var(--fg)}.why{align-self:flex-start;min-height:44px;margin-top:-10px;font-size:12px;color:var(--sub);text-decoration:underline;text-underline-offset:4px}
+/* 専属トレーナー */
+.qtop{display:flex;align-items:center;gap:4px;height:44px;margin:-12px 56px 20px 0}.qtop .bar{flex:1}.qtop .dot{margin-left:-14px;color:var(--fg)}#sheet .qtop~h1{font-size:24px;padding:0}
+.lk{display:flex;flex-wrap:wrap;gap:12px 10px;margin:30px 0 20px}.lk .chip{min-height:48px;border-radius:24px;padding:0 20px;font-size:14px}
+.ops{display:grid;gap:12px;margin:28px 0 8px}.ops button{padding:18px 20px 20px;border-radius:22px;background:color-mix(in srgb,var(--fg) calc(7% + var(--up)),var(--bg))}.ops [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--fg)}.ops .sub{display:flex;align-items:center;gap:10px;margin-bottom:4px}.ops b{display:block;font-size:17px;line-height:1.6}.ops i{padding:0 9px;border-radius:10px;background:var(--y);color:#000;font-size:11px;line-height:20px;font-style:normal;font-weight:600}
+.ty{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:24px 0 8px}.ty button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border-radius:25px;box-shadow:inset 0 0 0 1px var(--line);font-size:13px}.ty b{font-size:17px}.ty [aria-pressed=true]{background:var(--fg);color:var(--bg);box-shadow:none}
+.upl{justify-content:center;border-radius:27px;background:color-mix(in srgb,var(--fg) calc(7% + var(--up)),var(--bg));font-weight:600}.upl+.sub{margin-top:12px}.shot{position:relative;margin-top:20px}.shot img{display:block;width:100%;max-height:200px;object-fit:cover;object-position:top;border-radius:18px}.shot .ghost{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.65);color:#fff}
+.seg.sm{gap:22px;margin:8px 0 14px}.push{display:flex;gap:14px;padding:18px;border-radius:24px;background:color-mix(in srgb,var(--fg) calc(7% + var(--up)),var(--bg));line-height:1.7}.push>div{flex:1}.push p:first-child{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}.push .face img{width:190%;height:auto;margin-top:8%;max-width:none}
+.set{display:flex;align-items:center;gap:12px;width:100%;min-height:54px}.set span{width:96px;flex:none;color:var(--sub);font-size:13px}.set b{flex:1;line-height:1.5}.set svg{width:16px;height:16px;color:var(--sub)}#sheet h2.gap{margin-bottom:8px}#sheet h1+.sub+h2.gap{margin-top:36px}
+.fact{display:flex;align-items:center;gap:18px;width:100%;padding:13px 0}.fact>span{flex:1}.fact b,.fact .sub{display:block}.fact i{position:relative;flex:none;width:48px;height:28px;border-radius:14px;background:var(--line);transition:background .2s}.fact i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.fact[aria-checked=true] i{background:var(--y)}.fact[aria-checked=true] i::after{transform:translateX(20px);background:#141414}
 /* みんな */
 .top.ph0{margin-bottom:20px;min-height:44px}.acts{display:flex;margin-right:-10px}.top .dot{position:relative;color:var(--fg)}.top>.dot:last-child{margin-right:-12px}.top .dot .face{width:28px;height:28px;font-size:12px}.top .dot .bdg{position:absolute;top:3px;right:1px;margin:0}
 .top.sub0{margin:-10px 0 22px}.top.sub0 h2{flex:1;text-align:center}.top.sub0>.dot:first-child{margin-left:-14px}.top.sub0 .dot .dot{margin:0}
@@ -160,9 +170,9 @@ textarea{resize:none}
 </style></head><body>
 <aside id="side"><h1>FitFitに、これから入る機能</h1>
 <a href="#shop"><b>ショップ</b><span class="sub">ためたポイントで、商品と交換</span></a>
-<a href="#chat"><b>相談</b><span class="sub">SORAに、悩みを直接聞く</span></a>
+<a href="#chat"><b>相談</b><span class="sub">あなた専属のSORAに、悩みを直接聞く</span></a>
 <a href="#events"><b>イベント</b><span class="sub">主催者が載せて、参加者が見つかる</span></a>
 <a href="#people"><b>みんな</b><span class="sub">今日の1枚、写真の投稿、メッセージ</span></a><div class="cols" id="pal"></div></aside>
 <div id="app"><main id="view"></main><nav aria-label="画面の切り替え"></nav><div id="sheet" role="dialog" aria-modal="true" inert><div tabindex="-1"></div></div><div id="story" tabindex="-1" role="dialog" aria-modal="true" aria-label="今日の1枚"></div><div id="toast" role="status"></div></div>
-<script src="data.js?v=1227"></script><script src="guide.js?v=1227"></script><script src="app.js?v=1227"></script>
+<script src="data.js?v=1227b"></script><script src="guide.js?v=1227b"></script><script src="me.js?v=1227b"></script><script src="app.js?v=1227b"></script>
 </body></html>
